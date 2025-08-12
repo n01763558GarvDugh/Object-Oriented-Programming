@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #2d3748;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        
+        .output {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .product-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.3);
+        }
+        
+        .perishable-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        }
+        
+        .value-display {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #2d3748;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(250, 112, 154, 0.3);
+        }
+        
+        .search-result {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 4px 15px rgba(168, 237, 234, 0.3);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .highlight {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 10px;
+            border-radius: 8px;
+            margin: 5px 0;
+            border-left: 4px solid #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏪 Inventory Management System</h1>
+        
+        <h2>📦 System Overview</h2>
+        <div class="output" id="systemOverview">Loading system...</div>
+        
+        <h2>🛍️ Product Inventory</h2>
+        <div class="output" id="productList">Loading products...</div>
+        
+        <h2>💰 Financial Summary</h2>
+        <div class="value-display" id="beforeDiscount">Calculating initial value...</div>
+        <button onclick="applyStoreDiscount()">Apply 15% Discount 🔥</button>
+        <div class="value-display" id="afterDiscount" style="display: none;">Discount applied!</div>
+        
+        <h2>🔍 Product Search</h2>
+        <button onclick="searchProduct('Apple')">Find Apple 🍎</button>
+        <button onclick="searchProduct('Laptop')">Find Laptop 💻</button>
+        <button onclick="searchProduct('NonExistent')">Search Non-Existent Item ❌</button>
+        <div class="search-result" id="searchResult" style="display: none;"></div>
+        
+        <h2>📊 Detailed Analysis</h2>
+        <div class="output" id="detailedAnalysis">Preparing analysis...</div>
+    </div>
+
+    <script>
+        // Part 1: Base Product Class
+        class Product {
+            /**
+             * Constructor to initialize product properties
+             * @param {string} name - Name of the product
+             * @param {number} price - Price of the product
+             * @param {number} quantity - Quantity available in stock
+             */
+            constructor(name, price, quantity) {
+                this.name = name;
+                this.price = price;
+                this.quantity = quantity;
+            }
+
+            /**
+             * Calculate total value of product in stock
+             * @returns {number} Total value (price * quantity)
+             */
+            getTotalValue() {
+                return this.price * this.quantity;
+            }
+
+            /**
+             * String representation of the product
+             * @returns {string} Formatted product information
+             */
+            toString() {
+                return `Product: ${this.name}, Price: $${this.price.toFixed(2)}, Quantity: ${this.quantity}`;
+            }
+
+            // Part 3: Static method for applying discount
+            /**
+             * Apply discount to an array of products
+             * @param {Array} products - Array of Product objects
+             * @param {number} discount - Discount percentage (e.g., 0.15 for 15%)
+             */
+            static applyDiscount(products, discount) {
+                products.forEach(product => {
+                    product.price = product.price * (1 - discount);
+                });
+            }
+        }
+
+        // Part 2: PerishableProduct Subclass (Inheritance)
+        class PerishableProduct extends Product {
+            /**
+             * Constructor for perishable products with expiration date
+             * @param {string} name - Name of the product
+             * @param {number} price - Price of the product
+             * @param {number} quantity - Quantity available in stock
+             * @param {string} expirationDate - Expiration date of the product
+             */
+            constructor(name, price, quantity, expirationDate) {
+                // Call parent constructor
+                super(name, price, quantity);
+                this.expirationDate = expirationDate;
+            }
+
+            /**
+             * Override toString to include expiration date
+             * @returns {string} Formatted product information with expiration
+             */
+            toString() {
+                return `${super.toString()}, Expiration Date: ${this.expirationDate}`;
+            }
+        }
+
+        // Part 4: Store Management Class
+        class Store {
+            /**
+             * Constructor to initialize store with empty inventory
+             */
+            constructor() {
+                this.inventory = [];
+            }
+
+            /**
+             * Add a product to the store inventory
+             * @param {Product} product - Product or PerishableProduct object
+             */
+            addProduct(product) {
+                this.inventory.push(product);
+            }
+
+            /**
+             * Calculate total value of all products in inventory
+             * @returns {number} Total inventory value
+             */
+            getInventoryValue() {
+                return this.inventory.reduce((total, product) => {
+                    return total + product.getTotalValue();
+                }, 0);
+            }
+
+            /**
+             * Find a product by name
+             * @param {string} name - Name of the product to find
+             * @returns {Product|null} Found product or null if not found
+             */
+            findProductByName(name) {
+                const product = this.inventory.find(product => 
+                    product.name.toLowerCase() === name.toLowerCase()
+                );
+                return product || null;
+            }
+
+            /**
+             * Get all products in inventory
+             * @returns {Array} Array of all products
+             */
+            getAllProducts() {
+                return this.inventory;
+            }
+        }
+
+        // Part 5: Testing the System - Create and initialize store
+        let store = new Store();
+        let initialValue, discountedValue;
+
+        /**
+         * Initialize the inventory management system
+         */
+        function initializeSystem() {
+            // Create 5 products (including 2 perishable)
+            const products = [
+                new Product("Laptop", 899.99, 15),
+                new Product("Mouse", 25.99, 50),
+                new PerishableProduct("Apple", 2.50, 100, "2024-12-15"),
+                new PerishableProduct("Milk", 3.75, 25, "2024-11-20"),
+                new Product("Headphones", 149.99, 30)
+            ];
+
+            // Add products to store
+            products.forEach(product => store.addProduct(product));
+
+            // Display system information
+            displaySystemOverview();
+            displayProductList();
+            displayInitialValue();
+            displayDetailedAnalysis();
+        }
+
+        /**
+         * Display system overview information
+         */
+        function displaySystemOverview() {
+            const overview = `
+🎯 Inventory Management System Initialized!
+
+📈 System Features:
+• Product Management with inheritance
+• Automatic value calculations
+• Discount application system
+• Advanced product search
+• Real-time inventory tracking
+
+🏪 Store Status: OPERATIONAL
+📦 Products Loaded: ${store.getAllProducts().length}
+🔧 System Version: 1.0.0
+            `;
+            document.getElementById('systemOverview').textContent = overview;
+        }
+
+        /**
+         * Display all products in inventory
+         */
+        function displayProductList() {
+            const productListDiv = document.getElementById('productList');
+            productListDiv.innerHTML = '';
+
+            store.getAllProducts().forEach((product, index) => {
+                const productDiv = document.createElement('div');
+                productDiv.className = product instanceof PerishableProduct ? 'perishable-card' : 'product-card';
+                
+                const productType = product instanceof PerishableProduct ? '🥛 Perishable' : '📱 Regular';
+                const totalValue = product.getTotalValue();
+                
+                productDiv.innerHTML = `
+                    <strong>${productType} Product #${index + 1}</strong><br>
+                    ${product.toString()}<br>
+                    <strong>Total Stock Value: $${totalValue.toFixed(2)}</strong>
+                `;
+                
+                productListDiv.appendChild(productDiv);
+            });
+        }
+
+        /**
+         * Display initial inventory value
+         */
+        function displayInitialValue() {
+            initialValue = store.getInventoryValue();
+            document.getElementById('beforeDiscount').innerHTML = `
+                💰 Initial Total Inventory Value: $${initialValue.toFixed(2)}
+            `;
+        }
+
+        /**
+         * Apply 15% discount to all products in store
+         */
+        function applyStoreDiscount() {
+            // Apply 15% discount using static method
+            Product.applyDiscount(store.getAllProducts(), 0.15);
+            
+            // Calculate new value
+            discountedValue = store.getInventoryValue();
+            const savings = initialValue - discountedValue;
+            
+            // Update display
+            document.getElementById('afterDiscount').style.display = 'block';
+            document.getElementById('afterDiscount').innerHTML = `
+                🔥 After 15% Discount: $${discountedValue.toFixed(2)}<br>
+                💵 Total Savings: $${savings.toFixed(2)}
+            `;
+
+            // Update product list with new prices
+            displayProductList();
+            
+            // Update detailed analysis
+            displayDetailedAnalysis();
+        }
+
+        /**
+         * Search for a product by name
+         * @param {string} productName - Name of product to search for
+         */
+        function searchProduct(productName) {
+            const result = store.findProductByName(productName);
+            const searchDiv = document.getElementById('searchResult');
+            
+            searchDiv.style.display = 'block';
+            
+            if (result) {
+                const productType = result instanceof PerishableProduct ? '🥛 Perishable Product' : '📱 Regular Product';
+                searchDiv.innerHTML = `
+                    <strong>✅ Product Found!</strong><br>
+                    <strong>Type:</strong> ${productType}<br>
+                    <strong>Details:</strong> ${result.toString()}<br>
+                    <strong>Stock Value:</strong> $${result.getTotalValue().toFixed(2)}
+                `;
+                searchDiv.className = 'search-result';
+            } else {
+                searchDiv.innerHTML = `
+                    <strong>❌ Product Not Found</strong><br>
+                    No product named "${productName}" exists in inventory.
+                `;
+                searchDiv.className = 'search-result highlight';
+            }
+        }
+
+        /**
+         * Display detailed system analysis
+         */
+        function displayDetailedAnalysis() {
+            const products = store.getAllProducts();
+            const regularProducts = products.filter(p => !(p instanceof PerishableProduct));
+            const perishableProducts = products.filter(p => p instanceof PerishableProduct);
+            
+            const analysis = `
+📊 INVENTORY ANALYSIS REPORT
+══════════════════════════════════
+
+📈 Product Categories:
+• Regular Products: ${regularProducts.length} items
+• Perishable Products: ${perishableProducts.length} items
+• Total Products: ${products.length} items
+
+💰 Financial Breakdown:
+• Current Total Value: $${store.getInventoryValue().toFixed(2)}
+${discountedValue ? `• Original Value: $${initialValue.toFixed(2)}` : ''}
+${discountedValue ? `• Discount Applied: 15%` : ''}
+${discountedValue ? `• Total Savings: $${(initialValue - discountedValue).toFixed(2)}` : ''}
+
+📦 Stock Summary:
+• Total Items in Stock: ${products.reduce((sum, p) => sum + p.quantity, 0)} units
+• Average Price per Item: $${(products.reduce((sum, p) => sum + p.price, 0) / products.length).toFixed(2)}
+• Highest Value Product: ${products.reduce((max, p) => p.getTotalValue() > max.getTotalValue() ? p : max).name}
+
+⚠️  Expiration Tracking:
+${perishableProducts.map(p => `• ${p.name}: expires ${p.expirationDate}`).join('\n') || '• No perishable products to track'}
+
+🔧 System Status: OPERATIONAL ✅
+            `;
+            
+            document.getElementById('detailedAnalysis').textContent = analysis;
+        }
+
+        // Initialize the system when page loads
+        window.addEventListener('load', initializeSystem);
+
+        // Console logging for demonstration
+        console.log('🏪 Inventory Management System Console Output:');
+        console.log('═══════════════════════════════════════════════');
+        
+        // This will run after page load
+        setTimeout(() => {
+            console.log('\n📦 Products Created:');
+            store.getAllProducts().forEach((product, index) => {
+                console.log(`${index + 1}. ${product.toString()}`);
+            });
+            
+            console.log(`\n💰 Initial Inventory Value: $${initialValue.toFixed(2)}`);
+        }, 100);
+    </script>
+</body>
+</html>
